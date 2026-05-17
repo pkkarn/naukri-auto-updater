@@ -3,6 +3,8 @@ import json
 import os
 import random
 import logging
+import requests
+from dotenv import load_dotenv
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
@@ -20,8 +22,37 @@ logging.basicConfig(
     ]
 )
 
+# Load environment variables from .env file
+load_dotenv()
+
 NAUKRI_PROFILE_URL = "https://www.naukri.com/mnjuser/profile"
 COOKIES_FILE = "cookies.json"
+DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
+
+def send_discord_notification(message, is_error=False):
+    """Sends a notification to the configured Discord webhook."""
+    if not DISCORD_WEBHOOK_URL:
+        logging.info("No Discord webhook URL configured. Skipping notification.")
+        return
+
+    try:
+        color = 16711680 if is_error else 65280 # Red for error, Green for success
+        title = "❌ Naukri Updater Error" if is_error else "✅ Naukri Updater Success"
+        
+        payload = {
+            "username": "Naukri Auto-Updater",
+            "embeds": [{
+                "title": title,
+                "description": message,
+                "color": color
+            }]
+        }
+        
+        response = requests.post(DISCORD_WEBHOOK_URL, json=payload)
+        response.raise_for_status()
+        logging.info("Discord notification sent successfully.")
+    except Exception as e:
+        logging.error(f"Failed to send Discord notification: {e}")
 
 def get_driver():
     """Sets up and returns a headless Chrome WebDriver."""
@@ -154,6 +185,10 @@ def update_resume_headline(driver):
         # Wait for modal to disappear or success message
         time.sleep(5)
         logging.info("Successfully updated resume headline! Profile marked as 'Active today'.")
+        
+        # Send Discord Notification
+        send_discord_notification(f"Profile updated successfully!\nNew Headline: `{new_headline}`")
+        
         return True
 
     except Exception as e:
@@ -161,6 +196,7 @@ def update_resume_headline(driver):
         # Save a screenshot for debugging
         driver.save_screenshot("error_screenshot.png")
         logging.info("Saved error_screenshot.png for debugging.")
+        send_discord_notification(f"Failed to update headline. Error: `{e}`", is_error=True)
         return False
 
 def main():
@@ -178,6 +214,7 @@ def main():
         
     except Exception as e:
         logging.error(f"An unexpected error occurred: {e}")
+        send_discord_notification(f"An unexpected error occurred during execution: `{e}`", is_error=True)
     finally:
         if driver:
             driver.quit()

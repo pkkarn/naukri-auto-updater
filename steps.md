@@ -50,7 +50,21 @@ Naukri has strict bot protection (Cloudflare) that prevents simple Selenium emai
 
 > **Note**: These cookies might expire after a few weeks/months depending on Naukri's session policies. If the script stops working and `updater.log` says it can't find the profile elements, you just need to re-export fresh cookies.
 
-## Step 5: Test the Script Manually
+## Step 5: Configure Discord Notifications (Optional)
+
+If you want to receive a ping on your Discord server every time the script runs (success or error), you can provide a Webhook URL:
+
+1. Inside the `naukri-auto-updater` directory, create a `.env` file:
+   ```bash
+   nano .env
+   ```
+2. Add your webhook URL like this:
+   ```env
+   DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/your_webhook_id/your_webhook_token
+   ```
+3. Save and exit (`Ctrl+O`, `Enter`, `Ctrl+X`).
+
+## Step 6: Test the Script Manually
 
 Run the script manually to ensure everything is working:
 
@@ -61,7 +75,7 @@ python naukri_updater.py
 
 Check the terminal output or the `updater.log` file. It should say `Successfully updated resume headline!`. Check your Naukri profile to confirm the period was toggled in your headline.
 
-## Step 6: Automate with Cron
+## Step 7: Automate with Cron
 
 Once it works manually, set it to run automatically 3 times a day.
 
